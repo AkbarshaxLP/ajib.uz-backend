@@ -1,0 +1,105 @@
+// api/v1/phone/id:
+{
+  "category": 1,
+  "phone_type": "smartphone",
+  "slug": "i25",
+  "model_name": "ajib i25",
+  "description": "ajib i25 telefoni sim kartasiz ishlaydi va Bluetooth orqali smartfon bilan ulanish imkonini beradi. Metall korpusi va premium ko‘rinishi telefonni nafaqat yuqori sifatli, balki elegan qiladi. Innovatsion texnologiya va zamonaviy dizaynni birlashtirgan ushbu telefon, har qanday vaziyatda qulay va funksional foydalanish imkonini taqdim etadi.",
+  "buy_button_link": "some-link",
+  "uzum_button_link": "uzum-btn-link",
+  "price": "1000000",
+  "hero": {
+    "photo": "somephoto",
+    "description": "description"
+  },
+  "characteristics": {
+    "photos": [""],
+    "items": [
+      {
+        "key": "Model",
+        "value": "ajib i25"
+      }
+    ]
+  },
+  "parametrs": {
+    "type": "gradient",
+    "data": {
+      "color1": "#000",
+      "color2": "#999",
+      "photo": "some-photo",
+      "items": [
+        {
+          "title": "Asosiy Kamera",
+          "value": "48MP"
+        }
+      ]
+    }
+  },
+  "video": "file",
+  "middle_banner": {
+    "image": "some-image.png",
+    "title": "ajib 1030 Model",
+    "buy_button": true
+  },
+  "footer_banner_image": "some-image.png",
+  "is_new": false
+}
+
+
+
+// /api/v1/main-page:
+{
+  "hero_banner": [
+    {
+      "image": "image.png",
+      "model": {
+        "id": "1",
+        "slug": "ajib1010"
+      }
+    }
+  ],
+  "new_phones": [
+    {
+      "image": "image.png",
+      "id": "1",
+      "slug": "ajib1010",
+      "model_name": "ajib 1010"
+    }
+  ],
+  "banners": {
+    "middle": "image.png",
+    "footer": "image.png"
+  }
+}
+
+
+// /api/v1/footer:
+{
+  "title": "Maxsus mijozlar klubiga qo’shilmoqchimiz? Ajoyib chegirmalar va yangiliklar bilan doimiy tanishib borasiz!",
+  "phone_number": "99899899999",
+  "email": "test@example.com",
+  "mobiles": [
+    {
+      "button_kategories": true,
+      "support_link": "some-link"
+    }
+  ],
+  "about_company": [
+    {
+      "history": "Tarix",
+      "services_center": {
+        "city": "Tashkent",
+        "responsible_person": "Gafur",
+        "phone_number": "998950808881"
+      },
+      "blog": "some_link"
+    }
+  ],
+  "social_networks": {
+    "network_link": "https://t.me/username"
+  },
+  "contacts": {
+    "name": "Servis markazi",
+    "phone": "998950808881"
+  }
+}

@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum PhoneType {
+  smartphone
+  push_button
+}
+
+enum ParametrsType {
+  gradient
+  simple
+}
+
+// ─── Phone ────────────────────────────────────────────────────────────────────
+
+model Phone {
+  id                  Int                   @id @default(autoincrement())
+  category            Int
+  phone_type          PhoneType
+  slug                String                @unique
+  model_name          String
+  description         String
+  buy_button_link     String?
+  uzum_button_link    String?
+  price               String
+  video               String?
+  footer_banner_image String?
+  is_new              Boolean               @default(false)
+  hero                PhoneHero?
+  characteristics     PhoneCharacteristics?
+  parametrs           PhoneParametrs?
+  middle_banner       PhoneMiddleBanner?
+
+  @@map("phones")
+}
+
+model PhoneHero {
+  id          Int    @id @default(autoincrement())
+  phone_id    Int    @unique
+  photo       String
+  description String
+  phone       Phone  @relation(fields: [phone_id], references: [id], onDelete: Cascade)
+
+  @@map("phone_heroes")
+}
+
+model PhoneCharacteristics {
+  id       Int                        @id @default(autoincrement())
+  phone_id Int                        @unique
+  photos   String[]
+  phone    Phone                      @relation(fields: [phone_id], references: [id], onDelete: Cascade)
+  items    PhoneCharacteristicsItem[]
+
+  @@map("phone_characteristics")
+}
+
+model PhoneCharacteristicsItem {
+  id                 Int                  @id @default(autoincrement())
+  characteristics_id Int
+  key                String
+  value              String
+  characteristics    PhoneCharacteristics @relation(fields: [characteristics_id], references: [id], onDelete: Cascade)
+
+  @@map("phone_characteristics_items")
+}
+
+model PhoneParametrs {
+  id       Int              @id @default(autoincrement())
+  phone_id Int              @unique
+  type     ParametrsType
+  color1   String           @default("")
+  color2   String           @default("")
+  photo    String?
+  phone    Phone            @relation(fields: [phone_id], references: [id], onDelete: Cascade)
+  items    PhoneParametrsItem[]
+
+  @@map("phone_parametrs")
+}
+
+model PhoneParametrsItem {
+  id           Int            @id @default(autoincrement())
+  parametrs_id Int
+  title        String
+  value        String
+  parametrs    PhoneParametrs @relation(fields: [parametrs_id], references: [id], onDelete: Cascade)
+
+  @@map("phone_parametrs_items")
+}
+
+model PhoneMiddleBanner {
+  id         Int     @id @default(autoincrement())
+  phone_id   Int     @unique
+  image      String
+  title      String
+  buy_button Boolean @default(false)
+  phone      Phone   @relation(fields: [phone_id], references: [id], onDelete: Cascade)
+
+  @@map("phone_middle_banners")
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+
+model MainPageConfig {
+  id             Int                  @id @default(autoincrement())
+  banners_middle String?
+  banners_footer String?
+  hero_banners   MainPageHeroBanner[]
+  new_phones     MainPageNewPhone[]
+
+  @@map("main_page_config")
+}
+
+model MainPageHeroBanner {
+  id         Int            @id @default(autoincrement())
+  config_id  Int
+  image      String
+  model_id   String
+  model_slug String
+  config     MainPageConfig @relation(fields: [config_id], references: [id], onDelete: Cascade)
+
+  @@map("main_page_hero_banners")
+}
+
+model MainPageNewPhone {
+  id         Int            @id @default(autoincrement())
+  config_id  Int
+  image      String
+  phone_id   String
+  slug       String
+  model_name String
+  config     MainPageConfig @relation(fields: [config_id], references: [id], onDelete: Cascade)
+
+  @@map("main_page_new_phones")
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+
+model FooterConfig {
+  id                  Int                  @id @default(autoincrement())
+  title               String?
+  phone_number        String?
+  email               String?
+  social_network_link String?
+  contact_name        String?
+  contact_phone       String?
+  mobiles             FooterMobile[]
+  about_company       FooterAboutCompany[]
+
+  @@map("footer_config")
+}
+
+model FooterMobile {
+  id                Int          @id @default(autoincrement())
+  config_id         Int
+  button_kategories Boolean      @default(false)
+  support_link      String?
+  config            FooterConfig @relation(fields: [config_id], references: [id], onDelete: Cascade)
+
+  @@map("footer_mobiles")
+}
+
+model FooterAboutCompany {
+  id                                Int          @id @default(autoincrement())
+  config_id                         Int
+  history                           String?
+  blog                              String?
+  service_center_city               String?
+  service_center_responsible_person String?
+  service_center_phone_number       String?
+  config                            FooterConfig @relation(fields: [config_id], references: [id], onDelete: Cascade)
+
+  @@map("footer_about_company")
+}
