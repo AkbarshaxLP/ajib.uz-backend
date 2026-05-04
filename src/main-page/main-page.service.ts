@@ -39,9 +39,8 @@ export class MainPageService {
           hero_banners: {
             deleteMany: {},
             create: dto.hero_banner.map((b) => ({
-              image: b.image,
-              model_id: b.model_id,
-              model_slug: b.model_slug,
+              image: b.image ?? '',
+              model_id: b.model_id ?? '',
             })),
           },
         }),
@@ -49,10 +48,9 @@ export class MainPageService {
           new_phones: {
             deleteMany: {},
             create: dto.new_phones.map((p) => ({
-              image: p.image,
-              phone_id: p.phone_id,
-              slug: p.slug,
-              model_name: p.model_name,
+              image: p.image ?? '',
+              phone_id: p.phone_id ?? '',
+              model_name: p.model_name ?? '',
             })),
           },
         }),
@@ -67,12 +65,11 @@ export class MainPageService {
     return {
       hero_banner: config.hero_banners.map((b) => ({
         image: b.image,
-        model: { id: b.model_id, slug: b.model_slug },
+        model: { id: b.model_id },
       })),
       new_phones: config.new_phones.map((p) => ({
         image: p.image,
         id: p.phone_id,
-        slug: p.slug,
         model_name: p.model_name,
       })),
       banners: {

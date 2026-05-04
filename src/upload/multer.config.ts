@@ -21,7 +21,8 @@ export const imageFileFilter = (
   cb(null, true);
 };
 
-export const fileUrl = (file: Express.Multer.File) => `/uploads/${file.filename}`;
+export const fileUrl = (file: Express.Multer.File) =>
+  `${process.env.BASE_URL ?? ''}/uploads/${file.filename}`;
 
 export const multerOptions = {
   storage: multerStorage,

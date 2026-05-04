@@ -5,6 +5,7 @@ import { PhoneModule } from './phone/phone.module';
 import { MainPageModule } from './main-page/main-page.module';
 import { FooterModule } from './footer/footer.module';
 import { UploadModule } from './upload/upload.module';
+import { DictionaryModule } from './dictionary/dictionary.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { UploadModule } from './upload/upload.module';
     MainPageModule,
     FooterModule,
     UploadModule,
+    DictionaryModule,
   ],
 })
 export class AppModule {}

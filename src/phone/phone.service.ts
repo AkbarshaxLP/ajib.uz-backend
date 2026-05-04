@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ParametrsType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePhoneDto } from './dto/create-phone.dto';
+import { UpdatePhoneDto } from './dto/update-phone.dto';
 
 type PhoneWithRelations = Prisma.PhoneGetPayload<{
   include: {
+    category: true;
     hero: true;
     characteristics: { include: { items: true } };
     parametrs: { include: { items: true } };
@@ -13,6 +15,7 @@ type PhoneWithRelations = Prisma.PhoneGetPayload<{
 }>;
 
 const phoneInclude = {
+  category: true,
   hero: true,
   characteristics: { include: { items: true } },
   parametrs: { include: { items: true } },
@@ -35,78 +38,140 @@ export class PhoneService {
   }
 
   async create(dto: CreatePhoneDto) {
-    const isSimple = dto.parametrs.type === ParametrsType.simple;
-    const phone = await this.prisma.phone.create({
-      data: {
-        category: dto.category,
-        phone_type: dto.phone_type,
-        slug: dto.slug,
-        model_name: dto.model_name,
-        description: dto.description,
-        buy_button_link: dto.buy_button_link,
-        uzum_button_link: dto.uzum_button_link,
-        price: dto.price,
-        video: dto.video,
-        footer_banner_image: dto.footer_banner_image,
-        is_new: dto.is_new,
-        hero: { create: dto.hero },
-        characteristics: {
-          create: {
-            photos: dto.characteristics.photos,
-            items: { create: dto.characteristics.items },
-          },
+    const isSimple = dto.parametrs?.type === ParametrsType.simple;
+    try {
+      const phone = await this.prisma.phone.create({
+        data: {
+          category_id: dto.category_id,
+          phone_type: dto.phone_type,
+          model_name: dto.model_name,
+          description: dto.description,
+          buy_button_link: dto.buy_button_link,
+          uzum_button_link: dto.uzum_button_link,
+          price: dto.price,
+          video: dto.video,
+          footer_banner_image: dto.footer_banner_image,
+          is_new: dto.is_new,
+          ...(dto.hero && { hero: { create: dto.hero } }),
+          ...(dto.characteristics && {
+            characteristics: {
+              create: {
+                photos: dto.characteristics.photos ?? [],
+                ...(dto.characteristics.items?.length && {
+                  items: { create: dto.characteristics.items },
+                }),
+              },
+            },
+          }),
+          ...(dto.parametrs && {
+            parametrs: {
+              create: {
+                type: dto.parametrs.type,
+                color1: isSimple ? '' : (dto.parametrs.data.color1 ?? ''),
+                color2: isSimple ? '' : (dto.parametrs.data.color2 ?? ''),
+                photo: dto.parametrs.data.photo,
+                items: { create: dto.parametrs.data.items },
+              },
+            },
+          }),
+          ...(dto.middle_banner && { middle_banner: { create: dto.middle_banner } }),
         },
-        parametrs: {
-          create: {
-            type: dto.parametrs.type,
-            color1: isSimple ? '' : (dto.parametrs.data.color1 ?? ''),
-            color2: isSimple ? '' : (dto.parametrs.data.color2 ?? ''),
-            photo: dto.parametrs.data.photo,
-            items: { create: dto.parametrs.data.items },
-          },
-        },
-        middle_banner: { create: dto.middle_banner },
-      },
-      include: phoneInclude,
-    });
-    return this.format(phone);
+        include: phoneInclude,
+      });
+      return this.format(phone);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError) {
+        if (e.code === 'P2003') throw new NotFoundException(`Category #${dto.category_id} not found`);
+      }
+      throw e;
+    }
   }
 
-  async update(id: number, dto: Partial<CreatePhoneDto>) {
+  async update(id: number, dto: UpdatePhoneDto) {
     const existing = await this.prisma.phone.findUnique({ where: { id }, include: phoneInclude });
     if (!existing) throw new NotFoundException(`Phone #${id} not found`);
 
-    const { hero, characteristics, parametrs, middle_banner, ...scalar } = dto;
+    const { hero, characteristics, parametrs, middle_banner, characteristics_items: _ci, ...rawScalar } = dto ?? {};
+    const scalar = Object.fromEntries(
+      Object.entries(rawScalar).filter(([, v]) => v !== undefined),
+    );
 
     await this.prisma.phone.update({
       where: { id },
       data: {
         ...scalar,
-        ...(hero && { hero: { update: hero } }),
+        ...(hero && {
+          hero: {
+            upsert: {
+              create: {
+                photo: hero.photo ?? existing.hero?.photo ?? '',
+                description: hero.description ?? existing.hero?.description ?? '',
+              },
+              update: {
+                ...(hero.photo && { photo: hero.photo }),
+                ...(hero.description && { description: hero.description }),
+              },
+            },
+          },
+        }),
         ...(characteristics && {
           characteristics: {
-            update: {
-              photos: characteristics.photos,
-              ...(characteristics.items && {
-                items: { deleteMany: {}, create: characteristics.items },
-              }),
+            upsert: {
+              create: {
+                photos: characteristics.photos ?? [],
+                ...(characteristics.items?.length && {
+                  items: { create: characteristics.items },
+                }),
+              },
+              update: {
+                ...(characteristics.photos?.length && { photos: characteristics.photos }),
+                ...(characteristics.items?.length && {
+                  items: { deleteMany: {}, create: characteristics.items },
+                }),
+              },
             },
           },
         }),
         ...(parametrs && {
           parametrs: {
-            update: {
-              type: parametrs.type,
-              color1: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color1 ?? existing.parametrs?.color1 ?? ''),
-              color2: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color2 ?? existing.parametrs?.color2 ?? ''),
-              ...(parametrs.data?.photo && { photo: parametrs.data.photo }),
-              ...(parametrs.data?.items && {
-                items: { deleteMany: {}, create: parametrs.data.items },
-              }),
+            upsert: {
+              create: {
+                type: parametrs.type,
+                color1: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color1 ?? ''),
+                color2: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color2 ?? ''),
+                photo: parametrs.data?.photo ?? '',
+                ...(parametrs.data?.items?.length && {
+                  items: { create: parametrs.data.items },
+                }),
+              },
+              update: {
+                type: parametrs.type,
+                color1: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color1 ?? existing.parametrs?.color1 ?? ''),
+                color2: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color2 ?? existing.parametrs?.color2 ?? ''),
+                ...(parametrs.data?.photo && { photo: parametrs.data.photo }),
+                ...(parametrs.data?.items && {
+                  items: { deleteMany: {}, create: parametrs.data.items },
+                }),
+              },
             },
           },
         }),
-        ...(middle_banner && { middle_banner: { update: middle_banner } }),
+        ...(middle_banner && {
+          middle_banner: {
+            upsert: {
+              create: {
+                image: middle_banner.image ?? existing.middle_banner?.image ?? '',
+                title: middle_banner.title ?? existing.middle_banner?.title ?? '',
+                buy_button: middle_banner.buy_button ?? existing.middle_banner?.buy_button ?? false,
+              },
+              update: {
+                ...(middle_banner.image !== undefined && { image: middle_banner.image }),
+                ...(middle_banner.title !== undefined && { title: middle_banner.title }),
+                ...(middle_banner.buy_button !== undefined && { buy_button: middle_banner.buy_button }),
+              },
+            },
+          },
+        }),
       },
     });
 
@@ -126,7 +191,6 @@ export class PhoneService {
       id: phone.id,
       category: phone.category,
       phone_type: phone.phone_type,
-      slug: phone.slug,
       model_name: phone.model_name,
       description: phone.description,
       buy_button_link: phone.buy_button_link,

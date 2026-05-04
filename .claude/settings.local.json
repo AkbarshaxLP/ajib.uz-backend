@@ -5,7 +5,12 @@
       "Bash(npx tsc *)",
       "Bash(npm uninstall *)",
       "Bash(npx prisma *)",
-      "Bash(./node_modules/.bin/prisma generate *)"
+      "Bash(./node_modules/.bin/prisma generate *)",
+      "Bash(findstr /i \"multer\")",
+      "Bash(cat)",
+      "Read(//tmp/**)",
+      "Bash(PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=\"да, подтверждаю\" npx prisma *)",
+      "Bash(git add *)"
     ]
   }
 }

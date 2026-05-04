@@ -7,10 +7,12 @@ import {
   IsString,
   ValidateNested,
   IsArray,
+  Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type, Transform } from 'class-transformer';
+import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PhoneType, ParametrsType } from '@prisma/client';
+import { toInstance, boolTransform } from '../../common/transforms';
 
 class HeroDto {
   @ApiProperty() @IsString() @IsNotEmpty() photo: string;
@@ -23,10 +25,9 @@ class CharacteristicsItemDto {
 }
 
 class CharacteristicsDto {
-  @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) photos: string[];
-  @ApiProperty({ type: [CharacteristicsItemDto] })
-  @IsArray() @ValidateNested({ each: true }) @Type(() => CharacteristicsItemDto)
-  items: CharacteristicsItemDto[];
+  @IsOptional() @IsArray() @IsString({ each: true }) photos?: string[];
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CharacteristicsItemDto)
+  items?: CharacteristicsItemDto[];
 }
 
 class ParametrsItemDto {
@@ -51,13 +52,18 @@ class ParametrsDto {
 class MiddleBannerDto {
   @ApiProperty() @IsString() @IsNotEmpty() image: string;
   @ApiProperty() @IsString() @IsNotEmpty() title: string;
-  @ApiProperty() @IsBoolean() buy_button: boolean;
+  @ApiProperty() @IsBoolean()
+  @Transform(({ value }) => {
+    if (typeof value === 'boolean') return value;
+    return value === 'true' || value === '1';
+  })
+  buy_button: boolean;
 }
 
+
 export class CreatePhoneDto {
-  @ApiProperty() @IsInt() category: number;
+  @ApiProperty({ description: 'Category ID' }) @IsInt() @Min(1) category_id: number;
   @ApiProperty({ enum: PhoneType }) @IsEnum(PhoneType) phone_type: PhoneType;
-  @ApiProperty() @IsString() @IsNotEmpty() slug: string;
   @ApiProperty() @IsString() @IsNotEmpty() model_name: string;
   @ApiProperty() @IsString() @IsNotEmpty() description: string;
   @ApiPropertyOptional() @IsOptional() @IsString() buy_button_link?: string;
@@ -65,9 +71,36 @@ export class CreatePhoneDto {
   @ApiProperty() @IsString() @IsNotEmpty() price: string;
   @ApiPropertyOptional() @IsOptional() @IsString() video?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() footer_banner_image?: string;
-  @ApiProperty() @IsBoolean() is_new: boolean;
-  @ApiProperty({ type: HeroDto }) @ValidateNested() @Type(() => HeroDto) hero: HeroDto;
-  @ApiProperty({ type: CharacteristicsDto }) @ValidateNested() @Type(() => CharacteristicsDto) characteristics: CharacteristicsDto;
-  @ApiProperty({ type: ParametrsDto }) @ValidateNested() @Type(() => ParametrsDto) parametrs: ParametrsDto;
-  @ApiProperty({ type: MiddleBannerDto }) @ValidateNested() @Type(() => MiddleBannerDto) middle_banner: MiddleBannerDto;
+  @ApiProperty() @IsBoolean() @Transform(boolTransform) is_new: boolean;
+
+  @ApiProperty({ type: HeroDto })
+  @ValidateNested()
+  @Transform(toInstance(HeroDto))
+  hero: HeroDto;
+
+  @ApiPropertyOptional({ description: 'JSON array: [{"key":"...","value":"..."}]' })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (!value) return [];
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+    return Array.isArray(parsed) ? parsed : [];
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CharacteristicsItemDto)
+  characteristics_items?: CharacteristicsItemDto[];
+
+  @ApiHideProperty()
+  @IsOptional()
+  characteristics?: CharacteristicsDto;
+
+  @ApiProperty({ type: ParametrsDto })
+  @ValidateNested()
+  @Transform(toInstance(ParametrsDto))
+  parametrs: ParametrsDto;
+
+  @ApiProperty({ type: MiddleBannerDto })
+  @ValidateNested()
+  @Transform(toInstance(MiddleBannerDto))
+  middle_banner: MiddleBannerDto;
 }

@@ -1,9 +1,10 @@
 import { IsArray, IsBoolean, IsOptional, IsString, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { toInstance, boolTransform } from '../../common/transforms';
 
 class MobileDto {
-  @ApiPropertyOptional() @IsBoolean() button_kategories: boolean;
+  @ApiPropertyOptional() @IsBoolean() @Transform(boolTransform) button_kategories: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() support_link?: string;
 }
 
@@ -15,7 +16,10 @@ class ServicesCenterDto {
 
 class AboutCompanyDto {
   @ApiPropertyOptional() @IsOptional() @IsString() history?: string;
-  @ApiPropertyOptional({ type: ServicesCenterDto }) @IsOptional() @ValidateNested() @Type(() => ServicesCenterDto) services_center?: ServicesCenterDto;
+  @ApiPropertyOptional({ type: ServicesCenterDto })
+  @IsOptional() @ValidateNested()
+  @Transform(toInstance(ServicesCenterDto))
+  services_center?: ServicesCenterDto;
   @ApiPropertyOptional() @IsOptional() @IsString() blog?: string;
 }
 
@@ -34,18 +38,22 @@ export class UpdateFooterDto {
   @ApiPropertyOptional() @IsOptional() @IsString() email?: string;
 
   @ApiPropertyOptional({ type: [MobileDto] })
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => MobileDto)
+  @IsOptional() @IsArray() @ValidateNested({ each: true })
+  @Transform(toInstance(MobileDto))
   mobiles?: MobileDto[];
 
   @ApiPropertyOptional({ type: [AboutCompanyDto] })
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => AboutCompanyDto)
+  @IsOptional() @IsArray() @ValidateNested({ each: true })
+  @Transform(toInstance(AboutCompanyDto))
   about_company?: AboutCompanyDto[];
 
   @ApiPropertyOptional({ type: SocialNetworksDto })
-  @IsOptional() @ValidateNested() @Type(() => SocialNetworksDto)
+  @IsOptional() @ValidateNested()
+  @Transform(toInstance(SocialNetworksDto))
   social_networks?: SocialNetworksDto;
 
   @ApiPropertyOptional({ type: ContactsDto })
-  @IsOptional() @ValidateNested() @Type(() => ContactsDto)
+  @IsOptional() @ValidateNested()
+  @Transform(toInstance(ContactsDto))
   contacts?: ContactsDto;
 }

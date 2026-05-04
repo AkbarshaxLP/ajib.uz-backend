@@ -1,18 +1,17 @@
 import { IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { toInstance } from '../../common/transforms';
 
 class HeroBannerDto {
-  @ApiPropertyOptional() @IsString() image: string;
-  @ApiPropertyOptional() @IsString() model_id: string;
-  @ApiPropertyOptional() @IsString() model_slug: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() image?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() model_id?: string;
 }
 
 class NewPhoneDto {
-  @ApiPropertyOptional() @IsString() image: string;
-  @ApiPropertyOptional() @IsString() phone_id: string;
-  @ApiPropertyOptional() @IsString() slug: string;
-  @ApiPropertyOptional() @IsString() model_name: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() image?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() phone_id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() model_name?: string;
 }
 
 class BannersDto {
@@ -22,14 +21,19 @@ class BannersDto {
 
 export class UpdateMainPageDto {
   @ApiPropertyOptional({ type: [HeroBannerDto] })
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => HeroBannerDto)
+  @IsOptional() @IsArray() @ValidateNested({ each: true })
+  @Transform(toInstance(HeroBannerDto))
   hero_banner?: HeroBannerDto[];
 
   @ApiPropertyOptional({ type: [NewPhoneDto] })
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => NewPhoneDto)
+  @IsOptional() @IsArray() @ValidateNested({ each: true })
+  @Transform(toInstance(NewPhoneDto))
   new_phones?: NewPhoneDto[];
 
   @ApiPropertyOptional({ type: BannersDto })
-  @IsOptional() @ValidateNested() @Type(() => BannersDto)
+  @IsOptional() @ValidateNested()
+  @Transform(toInstance(BannersDto))
   banners?: BannersDto;
 }
+
+export { HeroBannerDto, NewPhoneDto, BannersDto };

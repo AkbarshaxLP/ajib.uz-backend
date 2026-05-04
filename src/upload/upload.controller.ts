@@ -1,15 +1,19 @@
 import {
   BadRequestException,
   Controller,
+  Delete,
+  NotFoundException,
+  Param,
   Post,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
-import { randomUUID } from 'crypto';
+import { ApiOperation, ApiParam, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { multerOptions, fileUrl } from './multer.config';
+import { unlink } from 'fs/promises';
+import { join, basename } from 'path';
+import { existsSync } from 'fs';
 
 @ApiTags('Upload')
 @Controller('api/v1/upload')
@@ -23,24 +27,27 @@ export class UploadController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (_req, file, cb) => {
-          cb(null, `${randomUUID()}${extname(file.originalname)}`);
-        },
-      }),
-      fileFilter: (_req, file, cb) => {
-        if (!file.mimetype.match(/^image\/(jpg|jpeg|png|gif|webp)$/)) {
-          return cb(new BadRequestException('Only image files are allowed'), false);
-        }
-        cb(null, true);
-      },
-      limits: { fileSize: 10 * 1024 * 1024 },
-    }),
-  )
+  @UseInterceptors(FileInterceptor('file', multerOptions))
   uploadFile(@UploadedFile() file: Express.Multer.File) {
-    return { url: `/uploads/${file.filename}` };
+    return { url: fileUrl(file) };
+  }
+
+  @Delete(':filename')
+  @ApiOperation({ summary: 'Delete an uploaded image by filename' })
+  @ApiParam({ name: 'filename', example: 'uuid.jpg' })
+  async deleteFile(@Param('filename') filename: string) {
+    // защита от path traversal
+    if (basename(filename) !== filename || filename.includes('/') || filename.includes('\\')) {
+      throw new BadRequestException('Invalid filename');
+    }
+
+    const filePath = join(process.cwd(), 'uploads', filename);
+
+    if (!existsSync(filePath)) {
+      throw new NotFoundException(`File "${filename}" not found`);
+    }
+
+    await unlink(filePath);
+    return { message: `File "${filename}" deleted` };
   }
 }
