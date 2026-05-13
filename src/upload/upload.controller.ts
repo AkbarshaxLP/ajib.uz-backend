@@ -14,11 +14,13 @@ import { multerOptions, fileUrl } from './multer.config';
 import { unlink } from 'fs/promises';
 import { join, basename } from 'path';
 import { existsSync } from 'fs';
+import { Auth } from '../auth/auth.decorator';
 
 @ApiTags('Upload')
 @Controller('api/v1/upload')
 export class UploadController {
   @Post()
+  @Auth()
   @ApiOperation({ summary: 'Upload an image file' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -33,6 +35,7 @@ export class UploadController {
   }
 
   @Delete(':filename')
+  @Auth()
   @ApiOperation({ summary: 'Delete an uploaded image by filename' })
   @ApiParam({ name: 'filename', example: 'uuid.jpg' })
   async deleteFile(@Param('filename') filename: string) {

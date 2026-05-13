@@ -3,6 +3,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { Auth } from '../../auth/auth.decorator';
 
 @ApiTags('Dictionary')
 @Controller('api/v1/dictionary/category')
@@ -23,12 +24,14 @@ export class CategoryController {
   }
 
   @Post()
+  @Auth()
   @ApiOperation({ summary: 'Create a category' })
   create(@Body() dto: CreateCategoryDto) {
     return this.categoryService.create(dto);
   }
 
   @Patch(':id')
+  @Auth()
   @ApiOperation({ summary: 'Update category by ID' })
   @ApiParam({ name: 'id', type: Number })
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCategoryDto) {
@@ -36,6 +39,7 @@ export class CategoryController {
   }
 
   @Delete(':id')
+  @Auth()
   @ApiOperation({ summary: 'Delete category by ID' })
   @ApiParam({ name: 'id', type: Number })
   remove(@Param('id', ParseIntPipe) id: number) {

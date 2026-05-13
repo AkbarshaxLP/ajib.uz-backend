@@ -4,6 +4,7 @@ import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FooterService } from './footer.service';
 import { UpdateFooterDto } from './dto/update-footer.dto';
 import { multerOptions } from '../upload/multer.config';
+import { Auth } from '../auth/auth.decorator';
 
 @ApiTags('Footer')
 @Controller('api/v1/footer')
@@ -17,6 +18,7 @@ export class FooterController {
   }
 
   @Put()
+  @Auth()
   @ApiOperation({ summary: 'Update footer data' })
   @ApiConsumes('multipart/form-data', 'application/json')
   @UseInterceptors(AnyFilesInterceptor(multerOptions))

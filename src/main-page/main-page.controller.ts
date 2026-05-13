@@ -4,6 +4,7 @@ import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { MainPageService } from './main-page.service';
 import { UpdateMainPageDto } from './dto/update-main-page.dto';
 import { multerOptions, fileUrl } from '../upload/multer.config';
+import { Auth } from '../auth/auth.decorator';
 
 @ApiTags('Main Page')
 @Controller('api/v1/main-page')
@@ -17,6 +18,7 @@ export class MainPageController {
   }
 
   @Put()
+  @Auth()
   @ApiOperation({ summary: 'Update main page data' })
   @ApiConsumes('multipart/form-data', 'application/json')
   @UseInterceptors(AnyFilesInterceptor(multerOptions))

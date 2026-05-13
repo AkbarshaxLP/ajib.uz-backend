@@ -5,6 +5,7 @@ import { PhoneService } from './phone.service';
 import { CreatePhoneDto } from './dto/create-phone.dto';
 import { UpdatePhoneDto } from './dto/update-phone.dto';
 import { multerOptions, fileUrl } from '../upload/multer.config';
+import { Auth } from '../auth/auth.decorator';
 
 @ApiTags('Phone')
 @Controller('api/v1/phone')
@@ -25,6 +26,7 @@ export class PhoneController {
   }
 
   @Post()
+  @Auth()
   @ApiOperation({ summary: 'Create a new phone' })
   @ApiConsumes('multipart/form-data', 'application/json')
   @UseInterceptors(AnyFilesInterceptor(multerOptions))
@@ -34,6 +36,7 @@ export class PhoneController {
   }
 
   @Patch(':id')
+  @Auth()
   @ApiOperation({ summary: 'Update phone by ID' })
   @ApiParam({ name: 'id', type: Number })
   @ApiConsumes('multipart/form-data', 'application/json')
@@ -48,6 +51,7 @@ export class PhoneController {
   }
 
   @Delete(':id')
+  @Auth()
   @ApiOperation({ summary: 'Delete phone by ID' })
   @ApiParam({ name: 'id', type: Number })
   remove(@Param('id', ParseIntPipe) id: number) {
