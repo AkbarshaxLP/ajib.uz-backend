@@ -3,6 +3,7 @@ import { Prisma, ParametrsType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePhoneDto } from './dto/create-phone.dto';
 import { UpdatePhoneDto } from './dto/update-phone.dto';
+import { removeUploadedFiles } from '../upload/multer.config';
 
 type PhoneWithRelations = Prisma.PhoneGetPayload<{
   include: {
@@ -39,6 +40,8 @@ export class PhoneService {
 
   async create(dto: CreatePhoneDto) {
     const isSimple = dto.parametrs?.type === ParametrsType.simple;
+    const hasValidParametrs = !!(dto.parametrs && dto.parametrs.type);
+    const orphanedPhoto = !hasValidParametrs && dto.parametrs?.data?.photo;
     try {
       const phone = await this.prisma.phone.create({
         data: {
@@ -63,14 +66,16 @@ export class PhoneService {
               },
             },
           }),
-          ...(dto.parametrs && {
+          ...(hasValidParametrs && {
             parametrs: {
               create: {
-                type: dto.parametrs.type,
-                color1: isSimple ? '' : (dto.parametrs.data.color1 ?? ''),
-                color2: isSimple ? '' : (dto.parametrs.data.color2 ?? ''),
-                photo: dto.parametrs.data.photo,
-                items: { create: dto.parametrs.data.items },
+                type: dto.parametrs!.type,
+                color1: isSimple ? '' : (dto.parametrs!.data?.color1 ?? ''),
+                color2: isSimple ? '' : (dto.parametrs!.data?.color2 ?? ''),
+                photo: dto.parametrs!.data?.photo ?? '',
+                ...(dto.parametrs!.data?.items?.length && {
+                  items: { create: dto.parametrs!.data.items },
+                }),
               },
             },
           }),
@@ -78,6 +83,7 @@ export class PhoneService {
         },
         include: phoneInclude,
       });
+      if (orphanedPhoto) await removeUploadedFiles([orphanedPhoto]);
       return this.format(phone);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError) {
@@ -104,8 +110,8 @@ export class PhoneService {
           hero: {
             upsert: {
               create: {
-                photo: hero.photo ?? existing.hero?.photo ?? '',
-                description: hero.description ?? existing.hero?.description ?? '',
+                photo: hero.photo ?? existing.hero?.photo ?? null,
+                description: hero.description ?? existing.hero?.description ?? null,
               },
               update: {
                 ...(hero.photo && { photo: hero.photo }),
@@ -132,22 +138,22 @@ export class PhoneService {
             },
           },
         }),
-        ...(parametrs && {
+        ...(parametrs && (parametrs.type ?? existing.parametrs?.type) && {
           parametrs: {
             upsert: {
               create: {
-                type: parametrs.type,
-                color1: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color1 ?? ''),
-                color2: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color2 ?? ''),
+                type: (parametrs.type ?? existing.parametrs?.type) as ParametrsType,
+                color1: (parametrs.type ?? existing.parametrs?.type) === ParametrsType.simple ? '' : (parametrs.data?.color1 ?? ''),
+                color2: (parametrs.type ?? existing.parametrs?.type) === ParametrsType.simple ? '' : (parametrs.data?.color2 ?? ''),
                 photo: parametrs.data?.photo ?? '',
                 ...(parametrs.data?.items?.length && {
                   items: { create: parametrs.data.items },
                 }),
               },
               update: {
-                type: parametrs.type,
-                color1: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color1 ?? existing.parametrs?.color1 ?? ''),
-                color2: parametrs.type === ParametrsType.simple ? '' : (parametrs.data?.color2 ?? existing.parametrs?.color2 ?? ''),
+                ...(parametrs.type !== undefined && { type: parametrs.type }),
+                ...((parametrs.type ?? existing.parametrs?.type) !== ParametrsType.simple && parametrs.data?.color1 !== undefined && { color1: parametrs.data.color1 }),
+                ...((parametrs.type ?? existing.parametrs?.type) !== ParametrsType.simple && parametrs.data?.color2 !== undefined && { color2: parametrs.data.color2 }),
                 ...(parametrs.data?.photo && { photo: parametrs.data.photo }),
                 ...(parametrs.data?.items && {
                   items: { deleteMany: {}, create: parametrs.data.items },
@@ -160,8 +166,8 @@ export class PhoneService {
           middle_banner: {
             upsert: {
               create: {
-                image: middle_banner.image ?? existing.middle_banner?.image ?? '',
-                title: middle_banner.title ?? existing.middle_banner?.title ?? '',
+                image: middle_banner.image ?? existing.middle_banner?.image ?? null,
+                title: middle_banner.title ?? existing.middle_banner?.title ?? null,
                 buy_button: middle_banner.buy_button ?? existing.middle_banner?.buy_button ?? false,
               },
               update: {
@@ -175,13 +181,51 @@ export class PhoneService {
       },
     });
 
+    const oldImages: Array<string | null | undefined> = [];
+
+    if ('footer_banner_image' in scalar && scalar.footer_banner_image !== existing.footer_banner_image) {
+      oldImages.push(existing.footer_banner_image);
+    }
+    if (hero?.photo && hero.photo !== existing.hero?.photo) {
+      oldImages.push(existing.hero?.photo);
+    }
+    if (parametrs?.data?.photo && parametrs.data.photo !== existing.parametrs?.photo) {
+      const effectiveType = parametrs.type ?? existing.parametrs?.type;
+      if (effectiveType) {
+        oldImages.push(existing.parametrs?.photo);
+      } else {
+        oldImages.push(parametrs.data.photo);
+      }
+    }
+    if (middle_banner?.image && middle_banner.image !== existing.middle_banner?.image) {
+      oldImages.push(existing.middle_banner?.image);
+    }
+    if (characteristics?.photos?.length) {
+      const newSet = new Set(characteristics.photos);
+      for (const old of existing.characteristics?.photos ?? []) {
+        if (!newSet.has(old)) oldImages.push(old);
+      }
+    }
+
+    await removeUploadedFiles(oldImages);
+
     return this.findById(id);
   }
 
   async remove(id: number) {
-    const existing = await this.prisma.phone.findUnique({ where: { id } });
+    const existing = await this.prisma.phone.findUnique({ where: { id }, include: phoneInclude });
     if (!existing) throw new NotFoundException(`Phone #${id} not found`);
+
     await this.prisma.phone.delete({ where: { id } });
+
+    await removeUploadedFiles([
+      existing.footer_banner_image,
+      existing.hero?.photo,
+      existing.parametrs?.photo,
+      existing.middle_banner?.image,
+      ...(existing.characteristics?.photos ?? []),
+    ]);
+
     return { message: `Phone #${id} deleted` };
   }
 

@@ -70,8 +70,10 @@ export class PhoneController {
     }
 
     const parametrsPhoto = get('parametrs_photo');
-    if (parametrsPhoto && dto.parametrs?.data) {
-      dto.parametrs.data.photo = fileUrl(parametrsPhoto);
+    if (parametrsPhoto) {
+      if (!dto.parametrs) dto.parametrs = {} as any;
+      if (!(dto.parametrs as any).data) (dto.parametrs as any).data = {};
+      (dto.parametrs as any).data.photo = fileUrl(parametrsPhoto);
     }
 
     const footerBannerImage = get('footer_banner_image');

@@ -9,14 +9,14 @@ import {
   IsArray,
   Min,
 } from 'class-validator';
-import { Type, Transform } from 'class-transformer';
+import { Type, Transform, plainToInstance } from 'class-transformer';
 import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PhoneType, ParametrsType } from '@prisma/client';
 import { toInstance, boolTransform } from '../../common/transforms';
 
 class HeroDto {
-  @ApiProperty() @IsString() @IsNotEmpty() photo: string;
-  @ApiProperty() @IsString() @IsNotEmpty() description: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() photo?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
 }
 
 class CharacteristicsItemDto {
@@ -38,7 +38,7 @@ class ParametrsItemDto {
 class ParametrsDataDto {
   @ApiPropertyOptional() @IsOptional() @IsString() color1?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() color2?: string;
-  @ApiProperty() @IsString() @IsNotEmpty() photo: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() photo?: string;
   @ApiProperty({ type: [ParametrsItemDto] })
   @IsArray() @ValidateNested({ each: true }) @Type(() => ParametrsItemDto)
   items: ParametrsItemDto[];
@@ -50,8 +50,8 @@ class ParametrsDto {
 }
 
 class MiddleBannerDto {
-  @ApiProperty() @IsString() @IsNotEmpty() image: string;
-  @ApiProperty() @IsString() @IsNotEmpty() title: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() image?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() title?: string;
   @ApiProperty() @IsBoolean()
   @Transform(({ value }) => {
     if (typeof value === 'boolean') return value;
@@ -78,12 +78,24 @@ export class CreatePhoneDto {
   @Transform(toInstance(HeroDto))
   hero: HeroDto;
 
-  @ApiPropertyOptional({ description: 'JSON array: [{"key":"...","value":"..."}]' })
+  @ApiPropertyOptional({ description: 'JSON array [{"key","value"}] or object {"items":[...]}' })
   @IsOptional()
   @Transform(({ value }) => {
     if (!value) return [];
-    const parsed = typeof value === 'string' ? JSON.parse(value) : value;
-    return Array.isArray(parsed) ? parsed : [];
+    let parsed: any;
+    try {
+      parsed = typeof value === 'string' ? JSON.parse(value) : value;
+    } catch {
+      return [];
+    }
+    const arr = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.items)
+        ? parsed.items
+        : [];
+    return arr
+      .filter((it: any) => it && typeof it === 'object')
+      .map((it: any) => plainToInstance(CharacteristicsItemDto, { key: it.key, value: it.value }));
   })
   @IsArray()
   @ValidateNested({ each: true })

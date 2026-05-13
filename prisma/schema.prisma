@@ -52,11 +52,11 @@ model Phone {
 }
 
 model PhoneHero {
-  id          Int    @id @default(autoincrement())
-  phone_id    Int    @unique
-  photo       String
-  description String
-  phone       Phone  @relation(fields: [phone_id], references: [id], onDelete: Cascade)
+  id          Int     @id @default(autoincrement())
+  phone_id    Int     @unique
+  photo       String?
+  description String?
+  phone       Phone   @relation(fields: [phone_id], references: [id], onDelete: Cascade)
 
   @@map("phone_heroes")
 }
@@ -107,8 +107,8 @@ model PhoneParametrsItem {
 model PhoneMiddleBanner {
   id         Int     @id @default(autoincrement())
   phone_id   Int     @unique
-  image      String
-  title      String
+  image      String?
+  title      String?
   buy_button Boolean @default(false)
   phone      Phone   @relation(fields: [phone_id], references: [id], onDelete: Cascade)
 
