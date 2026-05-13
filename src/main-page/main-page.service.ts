@@ -65,7 +65,7 @@ export class MainPageService {
     return {
       hero_banner: config.hero_banners.map((b) => ({
         image: b.image,
-        model: { id: b.model_id },
+        model_id: b.model_id,
       })),
       new_phones: config.new_phones.map((p) => ({
         image: p.image,
